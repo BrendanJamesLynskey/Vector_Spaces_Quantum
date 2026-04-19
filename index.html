@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vector Spaces in Quantum Mechanics</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap');
+:root { --bg:#0f0f13; --surface:#1a1a24; --border:#2a2a3a; --text:#e0e0e8; --muted:#8888a0; --teal:#64ffda; --amber:#d4a053; --rose:#ff6b9d; --blue:#60a5fa; --purple:#a78bfa; --green:#34d399; --teal-dim:rgba(100,255,218,0.12); --amber-dim:rgba(212,160,83,0.12); --rose-dim:rgba(255,107,157,0.12); }
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+header { text-align:center; padding:24px 20px 16px; border-bottom:1px solid var(--border); background:linear-gradient(180deg,#14141c 0%,var(--bg) 100%); }
+header h1 { font-family:'Playfair Display',serif; font-size:2rem; font-weight:900; background:linear-gradient(135deg,var(--teal),var(--blue),var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; letter-spacing:-0.5px; }
+header p { color:var(--muted); margin-top:6px; font-size:0.92rem; }
+.tabs { display:flex; gap:4px; padding:12px 20px 0; max-width:1500px; margin:0 auto; border-bottom:1px solid var(--border); overflow-x:auto; }
+.tab-btn { padding:10px 14px; border:1px solid var(--border); border-bottom:none; border-radius:8px 8px 0 0; background:transparent; color:var(--muted); font-size:0.84rem; font-weight:500; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+.tab-btn:hover { color:var(--text); border-color:var(--teal); }
+.tab-btn.active { background:var(--surface); color:var(--teal); border-color:var(--teal); border-bottom-color:var(--surface); }
+.tab-content { display:none; max-width:1500px; margin:0 auto; padding:16px; }
+.tab-content.active { display:grid; grid-template-columns:290px 1fr 290px; gap:16px; min-height:calc(100vh - 155px); }
+@media (max-width:1100px) { .tab-content.active { grid-template-columns:1fr; } }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; }
+.card + .card { margin-top:12px; }
+.card h2 { font-family:'Playfair Display',serif; font-size:1.1rem; margin-bottom:8px; font-weight:700; }
+.card h3 { font-size:0.74rem; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted); margin-bottom:10px; font-weight:600; }
+.panel { display:flex; flex-direction:column; gap:12px; overflow-y:auto; }
+canvas.viewer { width:100%; border-radius:10px; background:#0a0a0f; cursor:crosshair; display:block; }
+.center-panel { display:flex; flex-direction:column; }
+.center-panel .card { display:flex; flex-direction:column; flex:1; }
+.concept-box { background:rgba(100,255,218,0.05); border-left:3px solid var(--teal); border-radius:0 8px 8px 0; padding:10px 12px; font-size:0.82rem; line-height:1.6; }
+.insight-callout { background:rgba(212,160,83,0.08); border-left:3px solid var(--amber); border-radius:0 8px 8px 0; padding:9px 12px; font-size:0.78rem; line-height:1.55; }
+.formula-line { font-family:'JetBrains Mono',monospace; font-size:0.82rem; color:var(--teal); background:rgba(0,0,0,0.28); border:1px solid var(--border); border-radius:6px; padding:8px 10px; line-height:1.8; text-align:center; }
+.slider-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.slider-row label { font-size:0.76rem; color:var(--muted); min-width:80px; font-family:'JetBrains Mono',monospace; }
+.slider-row input[type=range] { flex:1; accent-color:var(--teal); height:4px; cursor:pointer; }
+.slider-row .val { font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:var(--teal); min-width:40px; text-align:right; }
+.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.info-item { background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:8px; padding:8px; }
+.info-item .label { font-size:0.62rem; text-transform:uppercase; letter-spacing:0.8px; color:var(--muted); margin-bottom:3px; }
+.info-item .value { font-family:'JetBrains Mono',monospace; font-size:0.82rem; color:var(--teal); }
+.info-item.wide { grid-column:1/-1; }
+.info-item.rose .value { color:var(--rose); } .info-item.amber .value { color:var(--amber); } .info-item.blue .value { color:var(--blue); } .info-item.purple .value { color:var(--purple); }
+.preset-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.preset-btn { padding:7px 5px; border:1px solid var(--border); border-radius:6px; background:transparent; color:var(--text); font-size:0.76rem; cursor:pointer; transition:all 0.2s; text-align:center; }
+.preset-btn:hover { border-color:var(--teal); background:var(--teal-dim); }
+.preset-btn.active { border-color:var(--teal); background:var(--teal-dim); color:var(--teal); }
+.action-btn { padding:9px 14px; border:1px solid var(--teal); border-radius:8px; background:var(--teal-dim); color:var(--teal); font-weight:600; cursor:pointer; width:100%; transition:all 0.2s; text-align:center; }
+.action-btn:hover { background:rgba(100,255,218,0.22); }
+.toggle-row { display:flex; align-items:center; gap:9px; font-size:0.8rem; color:var(--muted); }
+.toggle-row input[type=checkbox] { accent-color:var(--teal); width:15px; height:15px; cursor:pointer; }
+.section-divider { border:none; border-top:1px solid var(--border); margin:6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vector Spaces in Quantum Mechanics</h1>
+  <p>Bra-ket notation, Bloch sphere, unitary evolution, measurement, entanglement — all as statements about complex Hilbert spaces</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('state', event)">1 · State Vector</button>
+  <button class="tab-btn" onclick="switchTab('bloch', event)">2 · Bloch Sphere</button>
+  <button class="tab-btn" onclick="switchTab('obs', event)">3 · Observables</button>
+  <button class="tab-btn" onclick="switchTab('meas', event)">4 · Measurement</button>
+  <button class="tab-btn" onclick="switchTab('evo', event)">5 · Time Evolution</button>
+  <button class="tab-btn" onclick="switchTab('ent', event)">6 · Entanglement</button>
+  <button class="tab-btn" onclick="switchTab('rho', event)">7 · Density Matrix</button>
+</div>
+
+<!-- TAB 1 STATE -->
+<div id="tab-state" class="tab-content active">
+  <div class="panel">
+    <div class="card"><h2>State as a unit vector</h2>
+      <div class="concept-box">A <strong style="color:var(--teal)">quantum state</strong> of a 2-level system is a unit vector in ℂ². In Dirac notation: |ψ⟩ = α|0⟩ + β|1⟩ with |α|² + |β|² = 1. The global phase is unobservable; only the <em>projective</em> state matters.</div>
+      <div class="formula-line" style="margin-top:10px;">|ψ⟩ = cos(θ/2) |0⟩ + e^(iφ) sin(θ/2) |1⟩</div>
+    </div>
+    <div class="card"><h3>Amplitudes</h3>
+      <div class="slider-row"><label>θ (pol)</label><input type="range" id="s-th" min="0" max="180" value="60" oninput="drawState()"><span class="val" id="s-th-v">60°</span></div>
+      <div class="slider-row"><label>φ (az)</label><input type="range" id="s-ph" min="0" max="360" value="30" oninput="drawState()"><span class="val" id="s-ph-v">30°</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-state" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>ψ</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">α = ⟨0|ψ⟩</div><div class="value" id="s-al">—</div></div>
+        <div class="info-item rose wide"><div class="label">β = ⟨1|ψ⟩</div><div class="value" id="s-be">—</div></div>
+        <div class="info-item amber wide"><div class="label">|α|² + |β|² (should be 1)</div><div class="value" id="s-nm">—</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="insight-callout">Canvas shows the two complex amplitudes as arrows in their own Argand planes. Phase = rotation angle; magnitude = arrow length.</div></div>
+  </div>
+</div>
+
+<!-- TAB 2 BLOCH -->
+<div id="tab-bloch" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Bloch sphere</h2>
+      <div class="concept-box">Pure 2-level states, modulo global phase, form the complex projective line ℂP¹ — topologically a sphere. Every pure qubit is a point on the <strong style="color:var(--teal)">Bloch sphere</strong>; antipodal points are orthogonal.</div>
+      <div class="formula-line" style="margin-top:10px;">r⃗ = (⟨X⟩, ⟨Y⟩, ⟨Z⟩)</div>
+    </div>
+    <div class="card"><h3>State</h3>
+      <div class="slider-row"><label>θ</label><input type="range" id="b-th" min="0" max="180" value="60" oninput="drawBloch()"><span class="val" id="b-th-v">60°</span></div>
+      <div class="slider-row"><label>φ</label><input type="range" id="b-ph" min="0" max="360" value="30" oninput="drawBloch()"><span class="val" id="b-ph-v">30°</span></div>
+      <hr class="section-divider">
+      <div class="preset-grid">
+        <button class="preset-btn" onclick="blochPreset(0,0)">|0⟩</button>
+        <button class="preset-btn" onclick="blochPreset(180,0)">|1⟩</button>
+        <button class="preset-btn" onclick="blochPreset(90,0)">|+⟩</button>
+        <button class="preset-btn" onclick="blochPreset(90,180)">|−⟩</button>
+        <button class="preset-btn" onclick="blochPreset(90,90)">|+i⟩</button>
+        <button class="preset-btn" onclick="blochPreset(90,270)">|−i⟩</button>
+      </div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-bloch" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Expectations</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">⟨X⟩</div><div class="value" id="b-x">—</div></div>
+        <div class="info-item amber wide"><div class="label">⟨Y⟩</div><div class="value" id="b-y">—</div></div>
+        <div class="info-item rose wide"><div class="label">⟨Z⟩</div><div class="value" id="b-z">—</div></div>
+        <div class="info-item purple wide"><div class="label">|r⃗|  (= 1 for pure)</div><div class="value" id="b-r">—</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3 OBSERVABLES -->
+<div id="tab-obs" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Observables</h2>
+      <div class="concept-box">An <strong style="color:var(--teal)">observable</strong> is a Hermitian operator A = A†. Its eigenvalues are the possible measurement outcomes; the eigenvectors are the <em>collapse</em> states.</div>
+      <div class="formula-line" style="margin-top:10px;">A = Σ aᵢ |eᵢ⟩⟨eᵢ|  (spectral decomp.)</div>
+    </div>
+    <div class="card"><h3>Choose observable</h3>
+      <div class="preset-grid">
+        <button class="preset-btn active" onclick="pickObs('X', event)">σ_x</button>
+        <button class="preset-btn" onclick="pickObs('Y', event)">σ_y</button>
+        <button class="preset-btn" onclick="pickObs('Z', event)">σ_z</button>
+        <button class="preset-btn" onclick="pickObs('H', event)">Hadamard</button>
+      </div>
+      <hr class="section-divider">
+      <div class="slider-row"><label>θ</label><input type="range" id="o-th" min="0" max="180" value="60" oninput="drawObs()"><span class="val" id="o-th-v">60°</span></div>
+      <div class="slider-row"><label>φ</label><input type="range" id="o-ph" min="0" max="360" value="30" oninput="drawObs()"><span class="val" id="o-ph-v">30°</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-obs" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Spectrum</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">eigenvalues</div><div class="value" id="o-eig">—</div></div>
+        <div class="info-item amber wide"><div class="label">P(a₁)</div><div class="value" id="o-p1">—</div></div>
+        <div class="info-item rose wide"><div class="label">P(a₂)</div><div class="value" id="o-p2">—</div></div>
+        <div class="info-item blue wide"><div class="label">⟨A⟩</div><div class="value" id="o-exp">—</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4 MEASUREMENT -->
+<div id="tab-meas" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Measurement = projection</h2>
+      <div class="concept-box">Measure observable A with eigen-decomposition A = Σaᵢ Pᵢ. Outcome aᵢ occurs with probability ⟨ψ|Pᵢ|ψ⟩; state collapses to Pᵢ|ψ⟩ / √⟨ψ|Pᵢ|ψ⟩.</div>
+      <div class="formula-line" style="margin-top:10px;">|ψ⟩ ⟶ Pᵢ|ψ⟩ / √p_i</div>
+    </div>
+    <div class="card"><h3>Parameters</h3>
+      <div class="slider-row"><label>θ</label><input type="range" id="m-th" min="0" max="180" value="60" oninput="drawMeas()"><span class="val" id="m-th-v">60°</span></div>
+      <div class="slider-row"><label>φ</label><input type="range" id="m-ph" min="0" max="360" value="20" oninput="drawMeas()"><span class="val" id="m-ph-v">20°</span></div>
+      <div class="slider-row"><label># shots</label><input type="range" id="m-n" min="10" max="2000" value="400" oninput="drawMeas()"><span class="val" id="m-n-v">400</span></div>
+      <hr class="section-divider">
+      <button class="action-btn" onclick="drawMeas(true)">New sample</button>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-meas" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Empirical vs theoretical</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">P(0) theoretical</div><div class="value" id="me-p0t">—</div></div>
+        <div class="info-item amber wide"><div class="label">P(0) observed</div><div class="value" id="me-p0o">—</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 5 EVOLUTION -->
+<div id="tab-evo" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Unitary evolution</h2>
+      <div class="concept-box">Closed-system evolution preserves the inner product — it is a <strong style="color:var(--teal)">unitary operator</strong> U. The Schrödinger equation iℏ ∂/∂t |ψ⟩ = H|ψ⟩ yields U(t) = exp(−iHt/ℏ), a rotation on the Bloch sphere.</div>
+      <div class="formula-line" style="margin-top:10px;">|ψ(t)⟩ = e^(−iHt/ℏ) |ψ(0)⟩</div>
+    </div>
+    <div class="card"><h3>Hamiltonian axis &amp; time</h3>
+      <div class="slider-row"><label>H axis θ</label><input type="range" id="e-hth" min="0" max="180" value="90" oninput="drawEvo()"><span class="val" id="e-hth-v">90°</span></div>
+      <div class="slider-row"><label>H axis φ</label><input type="range" id="e-hph" min="0" max="360" value="0" oninput="drawEvo()"><span class="val" id="e-hph-v">0°</span></div>
+      <div class="slider-row"><label>t</label><input type="range" id="e-t" min="0" max="628" value="100" oninput="drawEvo()"><span class="val" id="e-t-v">1.00</span></div>
+      <hr class="section-divider">
+      <button class="action-btn" onclick="animateEvo()">▶ Animate t</button>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-evo" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><div class="insight-callout">The state traces a <strong>circle</strong> on the Bloch sphere around the Hamiltonian axis. One period is T = 2π / ‖H‖. The dot product r⃗·n̂ is constant (conservation of energy).</div></div>
+  </div>
+</div>
+
+<!-- TAB 6 ENTANGLEMENT -->
+<div id="tab-ent" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Entanglement = non-factorisability</h2>
+      <div class="concept-box">Two qubits live in ℂ² ⊗ ℂ² = ℂ⁴. A <strong style="color:var(--teal)">product state</strong> |ψ_A⟩ ⊗ |ψ_B⟩ is rank-1 as a 2×2 matrix of amplitudes. Any state with rank &gt; 1 is <strong>entangled</strong>.</div>
+      <div class="formula-line" style="margin-top:10px;">|Ψ⟩ = Σᵢⱼ cᵢⱼ |i⟩_A ⊗ |j⟩_B</div>
+    </div>
+    <div class="card"><h3>Coefficients (c₀₀, c₀₁, c₁₀, c₁₁)</h3>
+      <div class="slider-row"><label>c₀₀</label><input type="range" id="en-00" min="-100" max="100" value="71" oninput="drawEnt()"><span class="val" id="en-00-v">0.71</span></div>
+      <div class="slider-row"><label>c₀₁</label><input type="range" id="en-01" min="-100" max="100" value="0" oninput="drawEnt()"><span class="val" id="en-01-v">0.00</span></div>
+      <div class="slider-row"><label>c₁₀</label><input type="range" id="en-10" min="-100" max="100" value="0" oninput="drawEnt()"><span class="val" id="en-10-v">0.00</span></div>
+      <div class="slider-row"><label>c₁₁</label><input type="range" id="en-11" min="-100" max="100" value="71" oninput="drawEnt()"><span class="val" id="en-11-v">0.71</span></div>
+      <hr class="section-divider">
+      <div class="preset-grid">
+        <button class="preset-btn" onclick="entPreset('00')">|00⟩</button>
+        <button class="preset-btn" onclick="entPreset('bell')">Bell Φ+</button>
+        <button class="preset-btn" onclick="entPreset('prod')">|+⟩|+⟩</button>
+        <button class="preset-btn" onclick="entPreset('psi')">Bell Ψ−</button>
+      </div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-ent" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Schmidt analysis</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">Schmidt rank</div><div class="value" id="en-rk">—</div></div>
+        <div class="info-item amber wide"><div class="label">σ₁, σ₂</div><div class="value" id="en-sv">—</div></div>
+        <div class="info-item rose wide"><div class="label">entanglement entropy</div><div class="value" id="en-S">—</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="insight-callout">Rank 1 = product state. Rank 2 with equal σᵢ = maximally entangled Bell state. Entropy S = −Σλᵢ log λᵢ where λᵢ = σᵢ².</div></div>
+  </div>
+</div>
+
+<!-- TAB 7 DENSITY MATRIX -->
+<div id="tab-rho" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Density matrix ρ</h2>
+      <div class="concept-box">For mixed states, ρ = Σ pᵢ |ψᵢ⟩⟨ψᵢ|. ρ is a <strong style="color:var(--teal)">positive</strong>, Hermitian operator with Tr ρ = 1. Pure ⟺ ρ² = ρ ⟺ point on Bloch sphere. Mixed ⟺ inside the ball.</div>
+      <div class="formula-line" style="margin-top:10px;">ρ = ½ (I + r⃗·σ⃗)</div>
+    </div>
+    <div class="card"><h3>Bloch vector</h3>
+      <div class="slider-row"><label>r_x</label><input type="range" id="r-x" min="-100" max="100" value="30" oninput="drawRho()"><span class="val" id="r-x-v">0.30</span></div>
+      <div class="slider-row"><label>r_y</label><input type="range" id="r-y" min="-100" max="100" value="0" oninput="drawRho()"><span class="val" id="r-y-v">0.00</span></div>
+      <div class="slider-row"><label>r_z</label><input type="range" id="r-z" min="-100" max="100" value="50" oninput="drawRho()"><span class="val" id="r-z-v">0.50</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-rho" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Properties</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">|r⃗|</div><div class="value" id="r-mag">—</div></div>
+        <div class="info-item amber wide"><div class="label">purity Tr ρ²</div><div class="value" id="r-pur">—</div></div>
+        <div class="info-item rose wide"><div class="label">von Neumann S(ρ)</div><div class="value" id="r-S">—</div></div>
+        <div class="info-item blue wide"><div class="label">valid state?</div><div class="value" id="r-val">—</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(id, ev) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  ev.currentTarget.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  setTimeout(() => drawAll(id), 0);
+}
+function fit(c){ const r=c.getBoundingClientRect(); c.width=r.width; c.height=Math.max(r.height,440); }
+function drawAll(id){ ({state:drawState,bloch:drawBloch,obs:drawObs,meas:drawMeas,evo:drawEvo,ent:drawEnt,rho:drawRho}[id]||function(){})(); }
+
+/* small sphere rendering */
+function drawSphere(ctx, cx, cy, R) {
+  if (R <= 5) return;
+  // fill
+  const grad = ctx.createRadialGradient(cx - R*0.35, cy - R*0.35, R*0.1, cx, cy, R);
+  grad.addColorStop(0, "rgba(100,255,218,0.16)");
+  grad.addColorStop(1, "rgba(100,255,218,0.02)");
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.15)";
+  // equator
+  ctx.beginPath();
+  for (let t=0;t<=Math.PI*2;t+=0.02){ const x=cx+R*Math.cos(t), y=cy+R*Math.sin(t)*0.35; if (t===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+  ctx.stroke();
+  // meridian
+  ctx.beginPath();
+  for (let t=0;t<=Math.PI*2;t+=0.02){ const x=cx+R*Math.cos(t)*0.35, y=cy+R*Math.sin(t); if (t===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+  ctx.stroke();
+  // outline
+  ctx.strokeStyle = "rgba(100,255,218,0.45)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.stroke();
+  ctx.lineWidth = 1;
+  // axes
+  ctx.fillStyle = "#64ffda"; ctx.font = "13px 'JetBrains Mono'";
+  ctx.fillText("|0⟩ (+z)", cx+6, cy-R-4);
+  ctx.fillText("|1⟩", cx+6, cy+R+14);
+  ctx.fillText("|+⟩ (+x)", cx+R+6, cy+12);
+  ctx.fillText("|+i⟩", cx+12, cy-R*0.35-4);
+}
+function blochArrow(ctx, cx, cy, R, x, y, z, color) {
+  // project (x,y,z): (+x right, +y into screen as small offset, +z up)
+  const px = cx + R*(x - y*0.3);
+  const py = cy - R*(z + y*0.1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+  ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI*2); ctx.fill();
+}
+
+/* TAB 1 */
+function drawState() {
+  const c=document.getElementById('cv-state'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const th=+document.getElementById('s-th').value, ph=+document.getElementById('s-ph').value;
+  document.getElementById('s-th-v').textContent=th+"°"; document.getElementById('s-ph-v').textContent=ph+"°";
+  const a = Math.cos(th*Math.PI/360), b_mag = Math.sin(th*Math.PI/360);
+  const bph = ph*Math.PI/180;
+  // draw two Argand planes side by side
+  const R = Math.min(w/4, h/2) - 30;
+  const cx1 = w/4, cy = h/2, cx2 = 3*w/4;
+  // plane 1
+  ctx.strokeStyle="#44445a"; ctx.beginPath(); ctx.arc(cx1,cy,R,0,Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx1-R,cy); ctx.lineTo(cx1+R,cy); ctx.moveTo(cx1,cy-R); ctx.lineTo(cx1,cy+R); ctx.stroke();
+  ctx.fillStyle="#64ffda"; ctx.font="16px 'Playfair Display'"; ctx.fillText("α = ⟨0|ψ⟩", cx1-50, cy-R-10);
+  const ax=a, ay=0;
+  ctx.strokeStyle="#64ffda"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(cx1,cy); ctx.lineTo(cx1+ax*R, cy-ay*R); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx1+ax*R, cy-ay*R, 6, 0, Math.PI*2); ctx.fillStyle="#64ffda"; ctx.fill();
+  // plane 2
+  ctx.strokeStyle="#44445a"; ctx.beginPath(); ctx.arc(cx2,cy,R,0,Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx2-R,cy); ctx.lineTo(cx2+R,cy); ctx.moveTo(cx2,cy-R); ctx.lineTo(cx2,cy+R); ctx.stroke();
+  ctx.fillStyle="#ff6b9d"; ctx.font="16px 'Playfair Display'"; ctx.fillText("β = ⟨1|ψ⟩", cx2-50, cy-R-10);
+  const bx=b_mag*Math.cos(bph), by=b_mag*Math.sin(bph);
+  ctx.strokeStyle="#ff6b9d"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(cx2,cy); ctx.lineTo(cx2+bx*R, cy-by*R); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx2+bx*R, cy-by*R, 6, 0, Math.PI*2); ctx.fillStyle="#ff6b9d"; ctx.fill();
+  document.getElementById('s-al').textContent = `${a.toFixed(3)} + 0.000 i`;
+  document.getElementById('s-be').textContent = `${bx.toFixed(3)} + ${by.toFixed(3)} i`;
+  document.getElementById('s-nm').textContent = (a*a + bx*bx + by*by).toFixed(4);
+}
+
+/* TAB 2 BLOCH */
+function blochPreset(th, ph) { document.getElementById('b-th').value=th; document.getElementById('b-ph').value=ph; drawBloch(); }
+function drawBloch() {
+  const c=document.getElementById('cv-bloch'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2, cy=h/2, R=Math.min(w,h)/2 - 50;
+  drawSphere(ctx, cx, cy, R);
+  const th=+document.getElementById('b-th').value*Math.PI/180;
+  const ph=+document.getElementById('b-ph').value*Math.PI/180;
+  document.getElementById('b-th-v').textContent=(th*180/Math.PI).toFixed(0)+"°";
+  document.getElementById('b-ph-v').textContent=(ph*180/Math.PI).toFixed(0)+"°";
+  const x=Math.sin(th)*Math.cos(ph), y=Math.sin(th)*Math.sin(ph), z=Math.cos(th);
+  blochArrow(ctx, cx, cy, R, x, y, z, "#64ffda");
+  document.getElementById('b-x').textContent=x.toFixed(3);
+  document.getElementById('b-y').textContent=y.toFixed(3);
+  document.getElementById('b-z').textContent=z.toFixed(3);
+  document.getElementById('b-r').textContent=Math.sqrt(x*x+y*y+z*z).toFixed(3);
+}
+
+/* TAB 3 OBSERVABLES */
+let obsName = 'X';
+function pickObs(n, ev) { obsName = n; document.querySelectorAll('#tab-obs .preset-btn').forEach(b=>b.classList.remove('active')); ev.currentTarget.classList.add('active'); drawObs(); }
+function getObsAxis() { return obsName==='X' ? [1,0,0] : obsName==='Y' ? [0,1,0] : obsName==='Z' ? [0,0,1] : [1/Math.SQRT2, 0, 1/Math.SQRT2]; }
+function drawObs() {
+  const c=document.getElementById('cv-obs'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2, cy=h/2, R=Math.min(w,h)/2 - 50;
+  drawSphere(ctx, cx, cy, R);
+  const th=+document.getElementById('o-th').value*Math.PI/180;
+  const ph=+document.getElementById('o-ph').value*Math.PI/180;
+  document.getElementById('o-th-v').textContent=(th*180/Math.PI).toFixed(0)+"°";
+  document.getElementById('o-ph-v').textContent=(ph*180/Math.PI).toFixed(0)+"°";
+  const r=[Math.sin(th)*Math.cos(ph), Math.sin(th)*Math.sin(ph), Math.cos(th)];
+  const n=getObsAxis();
+  // state arrow
+  blochArrow(ctx, cx, cy, R, r[0], r[1], r[2], "#64ffda");
+  // observable axis
+  ctx.strokeStyle="#d4a053"; ctx.lineWidth=2; ctx.setLineDash([5,4]);
+  const px1=cx + R*(n[0] - n[1]*0.3), py1=cy - R*(n[2] + n[1]*0.1);
+  const px2=cx - R*(n[0] - n[1]*0.3), py2=cy + R*(n[2] + n[1]*0.1);
+  ctx.beginPath(); ctx.moveTo(px1,py1); ctx.lineTo(px2,py2); ctx.stroke(); ctx.setLineDash([]);
+  // eigenvalues ±1
+  const rDotN = r[0]*n[0]+r[1]*n[1]+r[2]*n[2];
+  const p1 = (1+rDotN)/2, p2 = (1-rDotN)/2;
+  document.getElementById('o-eig').textContent = "+1, −1";
+  document.getElementById('o-p1').textContent = p1.toFixed(3);
+  document.getElementById('o-p2').textContent = p2.toFixed(3);
+  document.getElementById('o-exp').textContent = rDotN.toFixed(3);
+  ctx.fillStyle="#d4a053"; ctx.font="13px 'JetBrains Mono'"; ctx.fillText(`${obsName} axis`, px1+8, py1);
+}
+
+/* TAB 4 MEASUREMENT */
+let measSamples = null;
+function drawMeas(fresh) {
+  const c=document.getElementById('cv-meas'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const th=+document.getElementById('m-th').value*Math.PI/180;
+  const ph=+document.getElementById('m-ph').value*Math.PI/180;
+  const N=+document.getElementById('m-n').value;
+  document.getElementById('m-th-v').textContent=(th*180/Math.PI).toFixed(0)+"°";
+  document.getElementById('m-ph-v').textContent=(ph*180/Math.PI).toFixed(0)+"°";
+  document.getElementById('m-n-v').textContent=N;
+  const p0 = Math.cos(th/2)**2;
+  if (fresh || !measSamples || measSamples.length !== N) {
+    measSamples = Array.from({length:N}, () => Math.random() < p0 ? 0 : 1);
+  }
+  // histogram
+  const padL=40, padR=20, padT=30, padB=30;
+  const gw=w-padL-padR, gh=h-padT-padB;
+  // draw two bars
+  const c0=measSamples.filter(v=>v===0).length;
+  const c1=N-c0;
+  const bw=gw/3, bx0=padL+bw/2, bx1=padL+gw-bw*1.5;
+  ctx.fillStyle="#64ffda"; ctx.fillRect(bx0, padT+gh*(1-c0/N), bw, gh*(c0/N));
+  ctx.fillStyle="#ff6b9d"; ctx.fillRect(bx1, padT+gh*(1-c1/N), bw, gh*(c1/N));
+  ctx.strokeStyle="#44445a"; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(bx0, padT+gh*(1-p0)); ctx.lineTo(bx0+bw, padT+gh*(1-p0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx1, padT+gh*p0); ctx.lineTo(bx1+bw, padT+gh*p0); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle="#e0e0e8"; ctx.font="14px 'JetBrains Mono'"; ctx.textAlign="center";
+  ctx.fillText("|0⟩", bx0+bw/2, padT+gh+22);
+  ctx.fillText("|1⟩", bx1+bw/2, padT+gh+22);
+  ctx.fillText(`${c0}/${N}`, bx0+bw/2, padT+gh*(1-c0/N)-6);
+  ctx.fillText(`${c1}/${N}`, bx1+bw/2, padT+gh*(1-c1/N)-6);
+  ctx.textAlign="left";
+  document.getElementById('me-p0t').textContent = p0.toFixed(4);
+  document.getElementById('me-p0o').textContent = (c0/N).toFixed(4);
+}
+
+/* TAB 5 EVOLUTION */
+let evoAnim = null;
+function animateEvo() {
+  const sl=document.getElementById('e-t');
+  let t=0;
+  if (evoAnim) { cancelAnimationFrame(evoAnim); evoAnim=null; return; }
+  function step() {
+    t = (t+5) % 628;
+    sl.value = t;
+    drawEvo();
+    evoAnim = requestAnimationFrame(step);
+  }
+  evoAnim = requestAnimationFrame(step);
+}
+function drawEvo() {
+  const c=document.getElementById('cv-evo'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2, cy=h/2, R=Math.min(w,h)/2 - 50;
+  drawSphere(ctx, cx, cy, R);
+  const hth=+document.getElementById('e-hth').value*Math.PI/180;
+  const hph=+document.getElementById('e-hph').value*Math.PI/180;
+  const t=+document.getElementById('e-t').value/100;
+  document.getElementById('e-hth-v').textContent=(hth*180/Math.PI).toFixed(0)+"°";
+  document.getElementById('e-hph-v').textContent=(hph*180/Math.PI).toFixed(0)+"°";
+  document.getElementById('e-t-v').textContent=t.toFixed(2);
+  const n=[Math.sin(hth)*Math.cos(hph), Math.sin(hth)*Math.sin(hph), Math.cos(hth)];
+  // initial state = |0>
+  const r0=[0,0,1];
+  // rotate r0 around n by angle 2t
+  const a = 2*t;
+  const cos=Math.cos(a), sin=Math.sin(a);
+  const nr = n[0]*r0[0]+n[1]*r0[1]+n[2]*r0[2];
+  const r = [
+    r0[0]*cos + (n[1]*r0[2]-n[2]*r0[1])*sin + n[0]*nr*(1-cos),
+    r0[1]*cos + (n[2]*r0[0]-n[0]*r0[2])*sin + n[1]*nr*(1-cos),
+    r0[2]*cos + (n[0]*r0[1]-n[1]*r0[0])*sin + n[2]*nr*(1-cos)
+  ];
+  // trace
+  ctx.strokeStyle="rgba(100,255,218,0.3)"; ctx.lineWidth=1;
+  ctx.beginPath();
+  for (let s=0;s<=a;s+=0.05) {
+    const cs=Math.cos(s), sn=Math.sin(s);
+    const rr=[
+      r0[0]*cs + (n[1]*r0[2]-n[2]*r0[1])*sn + n[0]*nr*(1-cs),
+      r0[1]*cs + (n[2]*r0[0]-n[0]*r0[2])*sn + n[1]*nr*(1-cs),
+      r0[2]*cs + (n[0]*r0[1]-n[1]*r0[0])*sn + n[2]*nr*(1-cs)];
+    const px=cx+R*(rr[0]-rr[1]*0.3), py=cy-R*(rr[2]+rr[1]*0.1);
+    if (s===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+  // H axis
+  ctx.strokeStyle="#d4a053"; ctx.setLineDash([5,4]);
+  const p1=[cx+R*(n[0]-n[1]*0.3), cy-R*(n[2]+n[1]*0.1)];
+  const p2=[cx-R*(n[0]-n[1]*0.3), cy+R*(n[2]+n[1]*0.1)];
+  ctx.beginPath(); ctx.moveTo(p1[0],p1[1]); ctx.lineTo(p2[0],p2[1]); ctx.stroke(); ctx.setLineDash([]);
+  blochArrow(ctx, cx, cy, R, r[0], r[1], r[2], "#64ffda");
+}
+
+/* TAB 6 ENTANGLEMENT */
+function entPreset(k) {
+  const V = { "00":[1,0,0,0], "bell":[Math.SQRT1_2,0,0,Math.SQRT1_2], "prod":[0.5,0.5,0.5,0.5], "psi":[0,Math.SQRT1_2,-Math.SQRT1_2,0] };
+  const v = V[k];
+  ['en-00','en-01','en-10','en-11'].forEach((id,i)=>document.getElementById(id).value=Math.round(v[i]*100));
+  drawEnt();
+}
+function drawEnt() {
+  const c=document.getElementById('cv-ent'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const c00=+document.getElementById('en-00').value/100, c01=+document.getElementById('en-01').value/100, c10=+document.getElementById('en-10').value/100, c11=+document.getElementById('en-11').value/100;
+  ['en-00','en-01','en-10','en-11'].forEach(id => document.getElementById(id+'-v').textContent=(+document.getElementById(id).value/100).toFixed(2));
+  const norm = Math.sqrt(c00*c00+c01*c01+c10*c10+c11*c11) || 1;
+  const a00=c00/norm, a01=c01/norm, a10=c10/norm, a11=c11/norm;
+  // amplitude matrix
+  const A = [[a00,a01],[a10,a11]];
+  // bars for amplitudes
+  const padL=60, padT=40;
+  const gw=(w-padL-30), gh=h/3;
+  const labels=["|00⟩","|01⟩","|10⟩","|11⟩"];
+  const amps=[a00,a01,a10,a11];
+  const mx=Math.max(...amps.map(Math.abs))||1;
+  const bw=gw/4-20;
+  ctx.fillStyle="#e0e0e8"; ctx.font="14px 'JetBrains Mono'"; ctx.fillText("amplitudes cᵢⱼ", padL, padT-14);
+  for (let i=0;i<4;i++){
+    const v=amps[i]/mx;
+    ctx.fillStyle = v>=0 ? "#64ffda" : "#ff6b9d";
+    const bh=Math.abs(v)*gh*0.7;
+    const bx=padL+i*(bw+18);
+    ctx.fillRect(bx, padT+gh/2-(v>=0?bh:0), bw, bh);
+    ctx.fillStyle="#e0e0e8"; ctx.textAlign="center";
+    ctx.fillText(labels[i], bx+bw/2, padT+gh/2+20);
+    ctx.fillText(amps[i].toFixed(3), bx+bw/2, padT+gh/2 - (v>=0?bh+8:-bh-16));
+    ctx.textAlign="left";
+  }
+  // SVD of 2×2 amplitude matrix
+  // σ = sqrt eigenvalues of AᵀA
+  const AtA00 = A[0][0]**2 + A[1][0]**2;
+  const AtA11 = A[0][1]**2 + A[1][1]**2;
+  const AtA01 = A[0][0]*A[0][1] + A[1][0]*A[1][1];
+  const tr = AtA00 + AtA11, det = AtA00*AtA11 - AtA01**2;
+  const disc = Math.max(0, tr*tr-4*det);
+  const l1=(tr+Math.sqrt(disc))/2, l2=(tr-Math.sqrt(disc))/2;
+  const s1=Math.sqrt(Math.max(l1,0)), s2=Math.sqrt(Math.max(l2,0));
+  const rk = (s2 > 0.02) ? 2 : 1;
+  const p1 = s1*s1, p2 = s2*s2;
+  const S = -((p1>1e-9?p1*Math.log2(p1):0) + (p2>1e-9?p2*Math.log2(p2):0));
+  document.getElementById('en-rk').textContent = rk;
+  document.getElementById('en-sv').textContent = `${s1.toFixed(3)}, ${s2.toFixed(3)}`;
+  document.getElementById('en-S').textContent = `${S.toFixed(3)} bits`;
+  // draw schmidt diagram
+  ctx.fillStyle="#e0e0e8"; ctx.font="14px 'JetBrains Mono'";
+  ctx.fillText("Schmidt decomposition |Ψ⟩ = Σ σᵢ |uᵢ⟩ ⊗ |vᵢ⟩", padL, padT+gh+30);
+  const by = padT+gh+50, sgw=gw;
+  ctx.fillStyle = "#64ffda";
+  ctx.fillRect(padL, by, s1*s1*sgw*0.8, 30);
+  ctx.fillStyle = "#ff6b9d";
+  ctx.fillRect(padL, by+35, s2*s2*sgw*0.8, 30);
+  ctx.fillStyle="#e0e0e8"; ctx.fillText(`σ₁² = ${(s1*s1).toFixed(3)}`, padL+5, by+19);
+  ctx.fillText(`σ₂² = ${(s2*s2).toFixed(3)}`, padL+5, by+54);
+  // entanglement indicator
+  ctx.font = "18px 'Playfair Display'";
+  ctx.fillStyle = rk===1 ? "#34d399" : "#ff6b9d";
+  ctx.fillText(rk===1 ? "PRODUCT STATE" : "ENTANGLED", padL, by+110);
+}
+
+/* TAB 7 DENSITY */
+function drawRho() {
+  const c=document.getElementById('cv-rho'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2, cy=h/2, R=Math.min(w,h)/2 - 50;
+  drawSphere(ctx, cx, cy, R);
+  const rx=+document.getElementById('r-x').value/100, ry=+document.getElementById('r-y').value/100, rz=+document.getElementById('r-z').value/100;
+  ['r-x','r-y','r-z'].forEach(id => document.getElementById(id+'-v').textContent=(+document.getElementById(id).value/100).toFixed(2));
+  const mag = Math.sqrt(rx*rx+ry*ry+rz*rz);
+  blochArrow(ctx, cx, cy, R, rx, ry, rz, mag<=1.001 ? "#64ffda" : "#ff6b9d");
+  // Bloch vector length
+  document.getElementById('r-mag').textContent = mag.toFixed(3);
+  const purity = (1+mag*mag)/2;
+  document.getElementById('r-pur').textContent = purity.toFixed(3);
+  const lam1=(1+mag)/2, lam2=(1-mag)/2;
+  const S = -((lam1>1e-9?lam1*Math.log2(lam1):0)+(lam2>1e-9?lam2*Math.log2(lam2):0));
+  document.getElementById('r-S').textContent = S.toFixed(3) + " bits";
+  document.getElementById('r-val').textContent = mag <= 1.001 ? "yes (ρ ≥ 0)" : "no (outside ball)";
+}
+
+setTimeout(() => { drawState(); drawBloch(); drawObs(); drawMeas(true); drawEvo(); drawEnt(); drawRho(); }, 50);
+window.addEventListener('resize', () => { const a=document.querySelector('.tab-content.active').id.replace('tab-',''); drawAll(a); });
+</script>
+</body>
+</html>
